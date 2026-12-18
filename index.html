@@ -79,7 +79,7 @@ footer button{background:none;text-decoration:underline;min-height:44px;font-wei
 <button type="button" id="mUnit"><b>מבדק</b>כיתה ג׳ יחידה 1</button>
 </div></nav>
 <div id="worlds"></div>
-<footer><p><b>להורים:</b> בכל פרופיל בוחרים כיתה, והמסלול מתאים את עצמו. גן וכיתה א׳: מילים ראשונות בשמיעה ותמונות, והאותיות לפי הספר דיזי מ־A עד Z. כיתה ב׳: דיזי, ואחר כך הספר של כיתה ג׳. כיתות ג׳ ו־ד׳: הספרים של בית הספר, באותו סדר של יחידות וחלקים. בחלקים שיש להם הקלטות בספר יש קישורים שנפתחים באתר של ECB. המבדק של כיתה ג׳ יחידה 1 בנוי לפי דף ההכנה מהמורה.</p><p><button type="button" id="fSound">בדיקת שמע</button> · <button type="button" id="fReset">איפוס הכוכבים</button></p></footer>
+<footer><p><b>להורים:</b> בכל פרופיל בוחרים כיתה, והמסלול מתאים את עצמו. גן וכיתה א׳: מילים ראשונות בשמיעה ותמונות, והאותיות לפי הספר דיזי מ־A עד Z. כיתה ב׳: דיזי, ואחר כך הספר של כיתה ג׳. כיתות ג׳ ו־ד׳: הספרים של בית הספר, באותו סדר של יחידות וחלקים. בחלקים שיש להם הקלטות בספר יש קישורים שנפתחים באתר של ECB. המבדק של כיתה ג׳ יחידה 1 בנוי לפי דף ההכנה מהמורה.</p><p><button type="button" id="fSync">☁️ סנכרון בין מכשירים</button> · <button type="button" id="fSound">בדיקת שמע</button> · <button type="button" id="fReset">איפוס הכוכבים</button></p></footer>
 </main>
 
 <style>
@@ -194,13 +194,32 @@ const far=l=>ABC.filter(x=>x!==l&&!SAME.some(s=>s.includes(x)&&s.includes(l)));
 
 /* progress */
 const KEY='abc-journey-v1',AV=['🦊','🐼','🦁','🐸','🦄','🐙','🐢','🚀','🐶','🐱'];
-const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},st_=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},st_=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}cq(k,v)};
+/* cloud sync: a family code links devices */
+const SB='https://yxhnoxkeezhszztlehft.supabase.co',SK='sb_publishable_qIOazi05zxlJBUMmtW2HNw_80gung0u';let FAM=null,SQ={},STm=0,SST='';
+try{FAM=localStorage.getItem('abc-journey-v1-fam')}catch(e){}
+const rpc=(f,b,ka)=>fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',keepalive:!!ka,headers:{apikey:SK,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>{if(!r.ok)throw r.status;return r.status===204?null:r.json()});
+const ckey=k=>k==='abc-journey-v1-kids'?'kids':/^abc-journey-v1-k[a-z0-9]+$/.test(k)?'s-'+k.slice(15):null;
+function cq(k,v){if(!FAM)return;const c=ckey(k);if(!c)return;SQ[c]=v;clearTimeout(STm);STm=setTimeout(cflush,1200)}
+function cflush(ka){const q=SQ;SQ={};const ks=Object.keys(q);if(!FAM||!ks.length)return Promise.resolve();
+ return Promise.all(ks.map(c=>rpc('lep_put',{fam:FAM,key:c,val:q[c]},ka))).then(()=>{SST='ok'}).catch(()=>{SST='err';Object.assign(SQ,q,SQ)})}
+function cpull(join){if(!FAM)return Promise.resolve(false);return rpc('lep_get',{fam:FAM}).then(rows=>{const R={};(rows||[]).forEach(r=>R[r.k]=r.v);
+  const K='abc-journey-v1',rk=R.kids||{kids:[]};
+  if(join&&(rk.kids||[]).length){const n0=k=>!k.n&&!Object.keys(ld(K+'-'+k.id)||{}).length;PR.kids=PR.kids.filter(k=>!n0(k));
+   PR.kids.forEach(k=>{const m=rk.kids.find(q=>q.id===k.id);if(m&&m.n!==k.n){const ni='k'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),st=ld(K+'-'+k.id);try{localStorage.removeItem(K+'-'+k.id);if(st)localStorage.setItem(K+'-'+ni,JSON.stringify(st))}catch(e){}if(PR.cur===k.id)PR.cur=ni;k.id=ni}})}
+  const del=[...new Set([...(PR.del||[]),...(rk.del||[])])],ids=[...new Set([...PR.kids,...(rk.kids||[])].map(k=>k.id))].filter(i=>!del.includes(i));
+  const kids=ids.map(id=>{const L=PR.kids.find(k=>k.id===id),M=(rk.kids||[]).find(k=>k.id===id),o=!L?M:!M?L:((M.t||0)>(L.t||0)?M:L),lr=L?.r||0,mr=M?.r||0;
+   const ls=ld(K+'-'+id)||{},ms=R['s-'+id]||{};let st=mr>lr?ms:lr>mr?ls:{...ls};if(mr===lr)for(const x in ms)st[x]=Math.max(st[x]||0,ms[x]);
+   try{localStorage.setItem(K+'-'+id,JSON.stringify(st))}catch(e){}SQ['s-'+id]=st;return{...o,r:Math.max(lr,mr)}});
+  if(!kids.length)return false;PR.kids=kids;PR.del=del;if(!kids.some(k=>k.id===PR.cur))PR.cur=kids[0].id;
+  try{localStorage.setItem(K+'-kids',JSON.stringify(PR))}catch(e){}SQ.kids=PR;S=mig(ld(K+'-'+PR.cur)||{});SST='ok';return cflush().then(()=>true)}).catch(()=>{SST='err';return false})}
 let PR=ld(KEY+'-kids');
-if(!PR||!PR.kids||!PR.kids.length){PR={kids:[{id:'k1',n:'',a:'🦊'}],cur:'k1'};const old=ld(KEY);if(old)st_(KEY+'-k1',old);st_(KEY+'-kids',PR)}
+if(!PR||!PR.kids||!PR.kids.length){const i0='k'+Date.now().toString(36);PR={kids:[{id:i0,n:'',a:'🦊'}],cur:i0};const old=ld(KEY);if(old)st_(KEY+'-'+i0,old);st_(KEY+'-kids',PR)}
 const kid=()=>PR.kids.find(k=>k.id===PR.cur)||PR.kids[0];
 let S=ld(KEY+'-'+kid().id)||{};
 const save=()=>st_(KEY+'-'+kid().id,S);
 const MIG={a:'u1p0',b:'u1p1',n:'u1p2',d:'u1p3',g:'u1p4',w0:'u1x'},mig=o=>{for(const k in MIG)if(o[k]){o[MIG[k]]=Math.max(o[MIG[k]]||0,o[k]);delete o[k]}return o};S=mig(S);
+addEventListener('visibilitychange',()=>{if(document.hidden)cflush(1);else if(FAM)cpull().then(c=>{if(c&&!$('#home').hidden)home()})});
 const useKid=id=>{PR.cur=id;st_(KEY+'-kids',PR);S=mig(ld(KEY+'-'+id)||{})};
 const award=(id,n)=>{S[id]=Math.max(S[id]||0,n);save()};
 const st=n=>n?'★'.repeat(n)+'☆'.repeat(3-n):'';
@@ -269,7 +288,7 @@ const SP={
 const nodeTxt=(u,i)=>{const P=BOOK[u].ps[i];return P.lab||(CB===1?'P'+(i+1):'')||(P.D?P.D[0].toUpperCase()+P.D[1]:[...P.L].map(l=>l.toUpperCase()+l).join(' '))};
 function home(){
  $('#play').hidden=true;$('#home').hidden=false;RUN++;
- $('#who').innerHTML=`${kid().a} ${kid().n?esc(kid().n):'מי משחק?'}`;$('#who').setAttribute('aria-label','החלפת שחקן, עכשיו '+(kid().n||'שחקן ללא שם'));setBook(myB());$('#sum').textContent=`כיתה ${GR[gr()]} · ${BN[CB]}`;$('#books').innerHTML=GB[gr()].map(j=>`<button type="button" data-b="${j}" aria-pressed="${j===CB}">${BN[j]}</button>`).join('');$$('#books button').forEach(e=>e.onclick=()=>{kid().b=+e.dataset.b;st_(KEY+'-kids',PR);home()});$('#mUnit').hidden=gr()<3;
+ $('#who').innerHTML=`${kid().a} ${kid().n?esc(kid().n):'מי משחק?'}`;$('#who').setAttribute('aria-label','החלפת שחקן, עכשיו '+(kid().n||'שחקן ללא שם'));setBook(myB());$('#sum').textContent=`כיתה ${GR[gr()]} · ${BN[CB]}`;$('#books').innerHTML=GB[gr()].map(j=>`<button type="button" data-b="${j}" aria-pressed="${j===CB}">${BN[j]}</button>`).join('');$$('#books button').forEach(e=>e.onclick=()=>{kid().b=+e.dataset.b;kid().t=Date.now();st_(KEY+'-kids',PR);home()});$('#mUnit').hidden=gr()<3;
  $('#worlds').innerHTML=BOOK.map((B,u)=>{const w=WL[u],it=[...B.ps.map((_,i)=>i),...(u?['x']:[])],n=it.length,H=n*132+40,P=it.map((_,i)=>[i===n-1&&u?50:[30,70][i%2],(70+i*132)/H*100]);
   const path=[[50,0],...P,[50,100]].map((p,i,a)=>{if(!i)return`M${p}`;const q=a[i-1],m=(p[1]+q[1])/2;return`C${q[0]} ${m} ${p[0]} ${m} ${p}`}).join('');
   const dec=P.slice(0,u?-1:n).map((p,i)=>`<div class="decor" style="left:${i%2?14:86}%;top:${(130+70+i*132)/(H+130)*100}%" aria-hidden="true">${SP[w.a[(i>>1)%2]]}</div>`).join('');
@@ -445,12 +464,21 @@ function kids(edit){const b=screen('מי משחק?',back,WL[0]);const cnt=k=>{co
  let ed=null,av='🦊',g=3;const drawGr=()=>{$('#grs').innerHTML=GR.map((x,i)=>`<button type="button" aria-pressed="${i===g}" style="font:700 20px Assistant,sans-serif;min-width:58px;height:52px;border-radius:14px;background:${i===g?'var(--sun)':'#eef6fb'}">${x}</button>`).join('');$$('#grs button').forEach((e,i)=>e.onclick=()=>{g=i;drawGr()})};const E=$('#ed'),drawAv=()=>{$('#avs').innerHTML=AV.map(x=>`<button type="button" aria-label="דמות ${x}" style="font-size:34px;width:56px;height:56px;border-radius:14px;background:${x===av?'var(--sun)':'#eef6fb'}">${x}</button>`).join('');$$('#avs button').forEach((e,i)=>e.onclick=()=>{av=AV[i];drawAv()})};
  const open=k=>{ed=k;av=k?k.a:one(AV);g=k?(k.g??3):3;drawGr();$('#kname').value=k?k.n:'';$('#edt').textContent=k?'עריכת שחקן':'ילד חדש';const d=$('#kdel');d.textContent=k&&PR.kids.length>1?'מחיקה':'ביטול';delete d.dataset.s;drawAv();E.hidden=false;$('#kname').focus()};
  $$('.tlist button',b).forEach(e=>e.onclick=()=>{const id=e.dataset.id;if(id==='+')return open(null);const k=PR.kids.find(q=>q.id===id);if(id===PR.cur&&!k.n)return open(k);if(id===PR.cur)return open(k);useKid(id);back()});
- $('#ksave').onclick=()=>{const n=$('#kname').value.trim();if(!n){$('#kname').focus();return}if(ed){if(ed.g!==g)delete ed.b;ed.n=n;ed.a=av;ed.g=g}else{const id='k'+Date.now().toString(36);PR.kids.push({id,n,a:av,g});PR.cur=id;S={}}st_(KEY+'-kids',PR);if(!ed)save();back()};
+ $('#ksave').onclick=()=>{const n=$('#kname').value.trim();if(!n){$('#kname').focus();return}if(ed){if(ed.g!==g)delete ed.b;ed.n=n;ed.a=av;ed.g=g;ed.t=Date.now()}else{const id='k'+Date.now().toString(36);PR.kids.push({id,n,a:av,g,t:Date.now()});PR.cur=id;S={}}st_(KEY+'-kids',PR);if(!ed)save();back()};
  $('#kdel').onclick=e=>{const t=e.target;if(!(ed&&PR.kids.length>1)){E.hidden=true;return}if(!t.dataset.s){t.dataset.s=1;t.textContent='למחוק גם את הכוכבים? לוחצים שוב';return}
-  try{localStorage.removeItem(KEY+'-'+ed.id)}catch(z){}PR.kids=PR.kids.filter(k=>k!==ed);useKid(PR.kids[0].id);st_(KEY+'-kids',PR);kids()};
+  try{localStorage.removeItem(KEY+'-'+ed.id)}catch(z){}PR.del=[...(PR.del||[]),ed.id];PR.kids=PR.kids.filter(k=>k!==ed);useKid(PR.kids[0].id);st_(KEY+'-kids',PR);kids()};
  if(edit)open(kid())}
 $('#fSound').onclick=check;
-$('#fReset').onclick=e=>{const t=e.target;if(t.dataset.s){S={};save();delete t.dataset.s;t.textContent='איפוס הכוכבים';home()}else{t.dataset.s=1;t.textContent='למחוק את הכוכבים של '+(kid().n||'השחקן')+'? לוחצים שוב'}};
+$('#fSync').onclick=()=>{Y=scrollY;sync()};
+function sync(){const b=screen('סנכרון בין מכשירים',back,WL[0]),on=!!FAM;
+ b.innerHTML=`<div class="card"><p>עם קוד משפחה, כל המכשירים שמשתמשים באותו קוד רואים את אותם ילדים ואותם כוכבים.</p>${on?`<p>הקוד של המשפחה:</p><p class="giant en" dir="ltr" style="font-size:40px;letter-spacing:3px">${esc(FAM)}</p><p>במכשיר אחר: נכנסים לאתר, לוחצים על <b>סנכרון בין מכשירים</b> ומקלידים את הקוד הזה.</p><p id="sst" role="status"></p><div class="row"><button class="btn" type="button" id="snow">לסנכרן עכשיו</button><button class="btn alt" type="button" id="soff">ניתוק המכשיר הזה</button></div>`
+ :`<p><b>מכשיר ראשון?</b> יוצרים קוד חדש.</p><button class="btn" type="button" id="snew">יצירת קוד משפחה</button><p style="margin-top:22px"><b>כבר יש קוד?</b> מקלידים אותו כאן:</p><input id="scode" dir="ltr" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="הקוד" style="font:inherit;font-size:24px;width:100%;max-width:300px;min-height:52px;border:3px solid #cfe3ef;border-radius:14px;padding:4px 14px;text-align:center"><div class="row" style="margin-top:12px"><button class="btn" type="button" id="sjoin">חיבור</button></div><p id="sst" role="status"></p>`}<p><small>כל מי שיודע את הקוד יכול לראות ולשנות את הכוכבים, אז שומרים אותו במשפחה. הסנכרון עובד באתר עצמו, לא בקובץ שהורד למחשב.</small></p></div>`;
+ const msg=t=>{$('#sst').textContent=t},go=c=>{FAM=c;try{localStorage.setItem(KEY+'-fam',c)}catch(e){}msg('מסנכרנים…');cpull(1).then(ok=>{if(SST==='err'){msg('לא הצלחנו להתחבר. בודקים שיש אינטרנט ומנסים שוב.');return}SQ.kids=PR;PR.kids.forEach(k=>SQ['s-'+k.id]=ld(KEY+'-'+k.id)||{});cflush().then(()=>{sync();msg(SST==='ok'?'הכול מסונכרן.':'לא הצלחנו לשמור בענן. מנסים שוב.')})})};
+ if(on){$('#snow').onclick=()=>go(FAM);$('#soff').onclick=()=>{FAM=null;try{localStorage.removeItem(KEY+'-fam')}catch(e){}sync()}}
+ else{$('#snew').onclick=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let c='';const r=crypto.getRandomValues(new Uint32Array(8));r.forEach(x=>c+=a[x%a.length]);go(c)};
+  $('#sjoin').onclick=()=>{const c=$('#scode').value.trim().toLowerCase().replace(/\s+/g,'');if(c.length<6){msg('הקוד קצר מדי.');return}go(c)}}}
+if(FAM)cpull().then(c=>{if(c&&!$('#home').hidden)home()});
+$('#fReset').onclick=e=>{const t=e.target;if(t.dataset.s){S={};kid().r=kid().t=Date.now();st_(KEY+'-kids',PR);save();delete t.dataset.s;t.textContent='איפוס הכוכבים';home()}else{t.dataset.s=1;t.textContent='למחוק את הכוכבים של '+(kid().n||'השחקן')+'? לוחצים שוב'}};
 home();
 }
 </script>
